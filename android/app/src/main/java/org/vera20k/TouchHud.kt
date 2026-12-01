@@ -52,12 +52,14 @@ internal class TouchHud(
     private var rowViews = emptyList<HudRow>()
     private var renderedPanel: Panel? = null
     private var renderedTab = -1
+    private val freeKeys = FreeKeys(context) { json -> sendHudJson(json) }
 
     private val stats = text()
     private val chat = button(R.string.hud_chat, ::openChat)
     private val top = row().apply {
         addView(stats, wrap())
         addView(chat, wrap())
+        addView(buttonText("键位") { freeKeys.openConfig() }, wrap())
         addView(button(R.string.hud_menu, ::requestMenu), wrap())
     }
     private val event = button(R.string.hud_alert) { command("event") }
@@ -129,6 +131,7 @@ internal class TouchHud(
         visibility = GONE
         isMotionEventSplittingEnabled = false
         controls.forEach { addView(it) }
+        addView(freeKeys, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
         listOf(R.string.hud_structures, R.string.hud_defences, R.string.hud_infantry, R.string.hud_vehicles)
             .forEachIndexed { index, label ->
                 tabs.addView(button(label) {
@@ -159,6 +162,7 @@ internal class TouchHud(
         } else {
             visibility = GONE
             camera.release()
+            freeKeys.setActive(false)
             chatDialog?.dismiss()
             hardwarePress = false
         }
@@ -233,6 +237,7 @@ internal class TouchHud(
     private fun render() {
         val visible = foreground && playing && !state.optBoolean("menu")
         show(visible)
+        freeKeys.setActive(visible)
         if (!visible) {
             camera.release()
             return
@@ -444,6 +449,12 @@ internal class TouchHud(
         command("pan", "dx" to dx.toDouble(), "dy" to dy.toDouble())
     }
 
+    /** Commands raised by the user's own key strip go through the same guard as the HUD. */
+    private fun sendHudJson(json: JSONObject) {
+        if (!foreground || !playing || state.optBoolean("menu")) return
+        sendCommand(json.toString())
+    }
+
     private fun requestMenu() {
         camera.release()
         command("menu")
@@ -515,6 +526,15 @@ internal class TouchHud(
 
     private fun button(label: Int, action: () -> Unit) = text().apply {
         setText(label)
+        gravity = Gravity.CENTER
+        minWidth = dp(44)
+        maxLines = 1
+        ellipsize = TextUtils.TruncateAt.END
+        setOnClickListener { action() }
+    }
+
+    private fun buttonText(label: String, action: () -> Unit) = text().apply {
+        text = label
         gravity = Gravity.CENTER
         minWidth = dp(44)
         maxLines = 1
