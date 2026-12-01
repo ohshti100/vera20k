@@ -111,7 +111,7 @@ internal class FreeKeys(
         } else {
             editing = false
             pressed = null
-            cancelLongPress()
+            cancelPendingLongPress()
             rebuild()
         }
     }
@@ -124,7 +124,7 @@ internal class FreeKeys(
     /** 顶栏“键位”按钮打开的设置面板：勾选要显示的键。 */
     fun openConfig() {
         pressed = null
-        cancelLongPress()
+        cancelPendingLongPress()
         val list = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(14), dp(6), dp(14), dp(6))
@@ -179,7 +179,7 @@ internal class FreeKeys(
                 if (editing && hit != null && event.pointerCount >= 2) {
                     pinching = true
                     moved = true
-                    cancelLongPress()
+                    cancelPendingLongPress()
                     pinchStart = pointerSpread(event)
                     pinchSize = hit.size
                 }
@@ -204,7 +204,7 @@ internal class FreeKeys(
                 val dy = event.y - downY
                 if (!moved && (abs(dx) > slop || abs(dy) > slop)) {
                     moved = true
-                    cancelLongPress()
+                    cancelPendingLongPress()
                 }
                 if (moved && width > 0 && height > 0) {
                     hit.x = (startX + dx / width).coerceIn(0.03f, 0.97f)
@@ -216,7 +216,7 @@ internal class FreeKeys(
             MotionEvent.ACTION_UP -> {
                 val hit = pressed
                 pressed = null
-                cancelLongPress()
+                cancelPendingLongPress()
                 if (hit != null) {
                     if (editing) {
                         save()
@@ -230,7 +230,7 @@ internal class FreeKeys(
             MotionEvent.ACTION_CANCEL -> {
                 pressed = null
                 pinching = false
-                cancelLongPress()
+                cancelPendingLongPress()
                 return true
             }
         }
@@ -252,7 +252,7 @@ internal class FreeKeys(
     }
 
     private fun scheduleLongPress(entry: Entry) {
-        cancelLongPress()
+        cancelPendingLongPress()
         val runnable = Runnable {
             if (editing && pressed === entry) openKeyEditor(entry)
         }
@@ -260,7 +260,7 @@ internal class FreeKeys(
         handler.postDelayed(runnable, 550L)
     }
 
-    private fun cancelLongPress() {
+    private fun cancelPendingLongPress() {
         val runnable = longPress ?: return
         handler.removeCallbacks(runnable)
         longPress = null
@@ -268,7 +268,7 @@ internal class FreeKeys(
 
     /** 长按一个键：调透明度、调大小、或者删掉它。 */
     private fun openKeyEditor(entry: Entry) {
-        cancelLongPress()
+        cancelPendingLongPress()
         val list = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(18), dp(6), dp(18), dp(6))
@@ -322,7 +322,7 @@ internal class FreeKeys(
     private fun setEditing(on: Boolean) {
         editing = on
         pressed = null
-        cancelLongPress()
+        cancelPendingLongPress()
         rebuild()
         if (!on) save()
     }
