@@ -186,6 +186,18 @@ enum Command {
         dx: f32,
         dy: f32,
     },
+    /// Shift+digit: add the selection to a team.
+    TeamAdd {
+        n: usize,
+    },
+    /// Alt+digit: centre the camera on a team.
+    TeamCenter {
+        n: usize,
+    },
+    /// `Z`, planning mode.
+    Plan,
+    /// `B`, a waypoint beacon.
+    Beacon,
 }
 
 /// When the overlay last heard, and whether a match was on then.
@@ -403,6 +415,16 @@ fn apply(state: &mut AppState, command: Command) {
             },
         ),
         Command::Group { .. } => {}
+        Command::TeamAdd { n } if n < 10 => {
+            dispatch_hud_hotkey(state, HotkeyCommand::TeamAddSelect(n));
+        }
+        Command::TeamAdd { .. } => {}
+        Command::TeamCenter { n } if n < 10 => {
+            dispatch_hud_hotkey(state, HotkeyCommand::TeamCenter(n));
+        }
+        Command::TeamCenter { .. } => {}
+        Command::Plan => dispatch_hud_hotkey(state, HotkeyCommand::PlanningMode),
+        Command::Beacon => dispatch_hud_hotkey(state, HotkeyCommand::PlaceBeacon),
         Command::SelectType { id } => select_type(state, &id),
         Command::Deselect => {
             hud(|hud| hud.lock = None);
