@@ -52,14 +52,14 @@ internal class TouchHud(
     private var rowViews = emptyList<HudRow>()
     private var renderedPanel: Panel? = null
     private var renderedTab = -1
-    private val freeKeys = FreeKeys(context) { json -> sendHudJson(json) }
+    private val keyStrip = KeyStrip(context) { json -> sendHudJson(json) }
 
     private val stats = text()
     private val chat = button(R.string.hud_chat, ::openChat)
     private val top = row().apply {
         addView(stats, wrap())
         addView(chat, wrap())
-        addView(buttonText("键位") { freeKeys.openConfig() }, wrap())
+        addView(buttonText("键位") { keyStrip.openConfig() }, wrap())
         addView(button(R.string.hud_menu, ::requestMenu), wrap())
     }
     private val event = button(R.string.hud_alert) { command("event") }
@@ -131,7 +131,7 @@ internal class TouchHud(
         visibility = GONE
         isMotionEventSplittingEnabled = false
         controls.forEach { addView(it) }
-        addView(freeKeys, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+        addView(keyStrip, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
         listOf(R.string.hud_structures, R.string.hud_defences, R.string.hud_infantry, R.string.hud_vehicles)
             .forEachIndexed { index, label ->
                 tabs.addView(button(label) {
@@ -162,7 +162,7 @@ internal class TouchHud(
         } else {
             visibility = GONE
             camera.release()
-            freeKeys.setActive(false)
+            keyStrip.setActive(false)
             chatDialog?.dismiss()
             hardwarePress = false
         }
@@ -237,7 +237,7 @@ internal class TouchHud(
     private fun render() {
         val visible = foreground && playing && !state.optBoolean("menu")
         show(visible)
-        freeKeys.setActive(visible)
+        keyStrip.setActive(visible)
         if (!visible) {
             camera.release()
             return
@@ -624,3 +624,5 @@ internal class HudRow(context: Context) : LinearLayout(context) {
 
     private fun dp(value: Int) = (value * resources.displayMetrics.density).roundToInt()
 }
+
+
