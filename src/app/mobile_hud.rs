@@ -198,6 +198,12 @@ enum Command {
     Plan,
     /// `B`, a waypoint beacon.
     Beacon,
+    /// A key of the keyboard's own: `D`, `G`, `F1`, `Esc` and so on. The
+    /// overlay's buttons stand in for the physical key, so they take the
+    /// engine's hotkey endpoint rather than inventing an order of their own.
+    Key {
+        k: String,
+    },
 }
 
 /// When the overlay last heard, and whether a match was on then.
@@ -425,6 +431,7 @@ fn apply(state: &mut AppState, command: Command) {
         Command::TeamCenter { .. } => {}
         Command::Plan => dispatch_hud_hotkey(state, HotkeyCommand::PlanningMode),
         Command::Beacon => dispatch_hud_hotkey(state, HotkeyCommand::PlaceBeacon),
+        Command::Key { k } => press_key(state, &k),
         Command::SelectType { id } => select_type(state, &id),
         Command::Deselect => {
             hud(|hud| hud.lock = None);
@@ -480,6 +487,72 @@ fn apply(state: &mut AppState, command: Command) {
         }
         Command::Pan { .. } => {}
     }
+}
+
+/// The overlay's stand-in for a physical key: its button takes the very
+/// hotkey endpoint the keyboard's own key reaches, so `D` deploys, `H` jumps
+/// to the base and `F5` taunts exactly as they do on a desktop.
+fn press_key(state: &mut AppState, key: &str) {
+    use crate::app::input::dispatch::{dispatch_hud_hotkey, dispatch_hud_type_select};
+    let upper = key.to_ascii_uppercase();
+    match upper.as_str() {
+        // TypeSelect owns the tap: every object of the selected type.
+        "T" => {
+            dispatch_hud_type_select(state);
+            return;
+        }
+        "ESC" | "ESCAPE" => {
+            dispatch_hud_hotkey(state, HotkeyCommand::Options);
+            return;
+        }
+        "DEL" | "DELETE" => {
+            dispatch_hud_hotkey(state, HotkeyCommand::Delete);
+            return;
+        }
+        "SPACE" => {
+            dispatch_hud_hotkey(state, HotkeyCommand::CenterOnRadarEvent);
+            return;
+        }
+        _ => {}
+    }
+    if let Some(slot) = upper.strip_prefix('F').and_then(|n| n.parse::<usize>().ok()) {
+        if (1..=4).contains(&slot) {
+            dispatch_hud_hotkey(state, HotkeyCommand::View(slot - 1));
+        } else if (5..=12).contains(&slot) {
+            dispatch_hud_hotkey(state, HotkeyCommand::Taunt(slot - 5));
+        }
+        return;
+    }
+    if upper.len() == 1 && upper.as_bytes()[0].is_ascii_digit() {
+        let digit = (upper.as_bytes()[0] - b'0') as usize;
+        dispatch_hud_hotkey(state, HotkeyCommand::TeamSelect((digit + 9) % 10));
+        return;
+    }
+    let command = match upper.as_str() {
+        "A" => HotkeyCommand::ToggleAlliance,
+        "B" => HotkeyCommand::PlaceBeacon,
+        "C" => HotkeyCommand::AllToCheer,
+        "D" => HotkeyCommand::DeployObject,
+        "E" => HotkeyCommand::InfantryTab,
+        "F" => HotkeyCommand::Follow,
+        "G" => HotkeyCommand::GuardObject,
+        "H" => HotkeyCommand::CenterBase,
+        "K" => HotkeyCommand::ToggleRepair,
+        "L" => HotkeyCommand::ToggleSell,
+        "M" => HotkeyCommand::PreviousObject,
+        "N" => HotkeyCommand::NextObject,
+        "P" => HotkeyCommand::CombatantSelect,
+        "Q" => HotkeyCommand::StructureTab,
+        "R" => HotkeyCommand::UnitTab,
+        "S" => HotkeyCommand::StopObject,
+        "U" => HotkeyCommand::HealthNav,
+        "W" => HotkeyCommand::DefenseTab,
+        "X" => HotkeyCommand::ScatterObject,
+        "Y" => HotkeyCommand::VeterancyNav,
+        "Z" => HotkeyCommand::PlanningMode,
+        _ => return,
+    };
+    dispatch_hud_hotkey(state, command);
 }
 
 fn sidebar(state: &mut AppState, action: SidebarAction) {
