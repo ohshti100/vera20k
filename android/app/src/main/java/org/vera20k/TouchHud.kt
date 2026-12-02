@@ -104,8 +104,7 @@ internal class TouchHud(
             addView(button(R.string.hud_close) { command("closeInfo") }, wrap())
         }, wrap())
     }
-    private val camera = HudCamera(context, ::panCamera)
-    private val controls get() = listOf(top, mapTools, dock, drawer, aim, info, camera)
+    private val controls get() = listOf(top, mapTools, dock, drawer, aim, info)
 
     private val poll = object : Runnable {
         override fun run() {
@@ -161,7 +160,6 @@ internal class TouchHud(
             main.post(poll)
         } else {
             visibility = GONE
-            camera.release()
             keyStrip.setActive(false)
             chatDialog?.dismiss()
             hardwarePress = false
@@ -213,7 +211,6 @@ internal class TouchHud(
         place(top, Gravity.TOP or Gravity.RIGHT, right = end, top = upper)
         place(mapTools, Gravity.TOP or Gravity.LEFT, left = start, top = mapTop)
         place(dock, Gravity.BOTTOM or Gravity.RIGHT, right = end, bottom = lower)
-        place(camera, Gravity.BOTTOM or Gravity.LEFT, dp(76), dp(76), left = start, bottom = lower)
         place(info, Gravity.BOTTOM or Gravity.LEFT, left = start, bottom = lower + dp(80))
         place(aim, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL, bottom = lower + dp(49))
         place(drawer, Gravity.TOP or Gravity.RIGHT, drawerWidth,
@@ -239,7 +236,6 @@ internal class TouchHud(
         show(visible)
         keyStrip.setActive(visible)
         if (!visible) {
-            camera.release()
             return
         }
         val power = state.optJSONObject("power")
@@ -445,10 +441,6 @@ internal class TouchHud(
         sendCommand(json.toString())
     }
 
-    private fun panCamera(dx: Float, dy: Float) {
-        command("pan", "dx" to dx.toDouble(), "dy" to dy.toDouble())
-    }
-
     /** Commands raised by the user's own key strip go through the same guard as the HUD. */
     private fun sendHudJson(json: JSONObject) {
         if (!foreground || !playing || state.optBoolean("menu")) return
@@ -456,7 +448,6 @@ internal class TouchHud(
     }
 
     private fun requestMenu() {
-        camera.release()
         command("menu")
     }
 
@@ -489,7 +480,6 @@ internal class TouchHud(
     }
 
     private fun resetMatch() {
-        camera.release()
         panel = null
         activeTab = 0
         renderedPanel = null
